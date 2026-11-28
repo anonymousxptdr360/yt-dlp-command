@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>yt-dlp Studio — stopbordo.odoo.com</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='1' y='1' width='22' height='22' rx='6' fill='%23ff3d5e'/><path d='M12 6v8m0 0l-3.5-3.5M12 14l3.5-3.5M6 17.5h12' stroke='white' stroke-width='2' stroke-linecap='round' fill='none'/></svg>">
+<script>
+/* Applique le thème sauvegardé avant le rendu (sombre par défaut) */
+try{if(localStorage.getItem('ytdlp-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}
+</script>
+<style>
+/* ============ THÈMES (100 % local, aucune police externe) ============ */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#070b13; --glow1:rgba(255,61,94,.13); --glow2:rgba(83,208,245,.09);
+  --glass:rgba(9,13,22,.84);
+  --card:#101828; --card2:#0c1322; --field:#0b1220; --code:#0a101d;
+  --border:#22304a; --border-soft:#1a2438;
+  --text:#e9effa; --muted:#93a4c0;
+  --accent:#ff3d5e; --accent2:#ff8a3d;
+  --cyan:#53d0f5; --green:#41dd9c; --amber:#ffcf6b; --purple:#c39bff; --red:#ff7b7b;
+  --chip:#16213a; --chip-hover:#1d2b4a;
+  --accent-soft:rgba(255,61,94,.14);
+  --shadow:0 12px 32px rgba(0,0,0,.38);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eef1f7; --glow1:rgba(225,29,72,.08); --glow2:rgba(2,132,199,.07);
+  --glass:rgba(255,255,255,.86);
+  --card:#ffffff; --card2:#f7f9fd; --field:#f2f5fb; --code:#f6f8fc;
+  --border:#d9e0ee; --border-soft:#e6ebf5;
+  --text:#17203a; --muted:#5a6a8a;
+  --accent:#e11d48; --accent2:#ea580c;
+  --cyan:#0284c7; --green:#059669; --amber:#b45309; --purple:#7c3aed; --red:#dc2626;
+  --chip:#eef2fa; --chip-hover:#e2e9f6;
+  --accent-soft:rgba(225,29,72,.10);
+  --shadow:0 10px 26px rgba(23,32,58,.09);
+}
+/* ============ BASE ============ */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(900px 520px at 88% -12%,var(--glow1),transparent 60%),
+    radial-gradient(820px 520px at -12% -4%,var(--glow2),transparent 55%),
+    var(--bg);
+  background-attachment:fixed;
+  min-height:100vh;
+  transition:background-color .25s,color .25s;
+}
+::selection{background:var(--accent);color:#fff}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:none}
+input,select{font:inherit;color:var(--text)}
+a{color:inherit;text-decoration:none}
+.hidden{display:none!important}
+main{max-width:1180px;margin:0 auto;padding:26px 18px 10px}
+/* ============ BARRE SUPÉRIEURE ============ */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
+  padding:10px 18px;
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border-soft);
+}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px;justify-self:start;white-space:nowrap}
+.brand svg{width:28px;height:28px;flex:none}
+.brand b{background:linear-gradient(120deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.site-pill{
+  justify-self:center;white-space:nowrap;
+  padding:8px 18px;border-radius:999px;font-weight:700;font-size:14px;letter-spacing:.2px;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 4px 20px var(--accent-soft),0 2px 8px rgba(0,0,0,.25);
+  transition:transform .15s,box-shadow .15s;
+}
+.site-pill:hover{transform:translateY(-1px)}
+.controls{display:flex;align-items:center;gap:8px;justify-self:end}
+.lang-switch{display:flex;gap:4px;background:var(--chip);border:1px solid var(--border-soft);border-radius:999px;padding:3px}
+.lang-btn{
+  display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  font-size:12.5px;font-weight:700;color:var(--muted);border:1px solid transparent;
+  transition:background .15s,color .15s;
+}
+.lang-btn svg{display:block;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.lang-btn:hover{color:var(--text)}
+.lang-btn.active{background:var(--card);color:var(--text);border-color:var(--border)}
+.theme-btn{
+  width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  background:var(--chip);border:1px solid var(--border-soft);transition:background .15s,transform .15s;
+}
+.theme-btn:hover{background:var(--chip-hover);transform:translateY(-1px)}
+.theme-btn svg{width:18px;height:18px;stroke:var(--text);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme="dark"] .icon-moon{display:none}
+:root[data-theme="light"] .icon-sun{display:none}
+/* ============ HÉRO ============ */
+.hero{text-align:center;padding:26px 0 22px}
+.hero h1{
+  font-size:clamp(26px,4.2vw,40px);font-weight:900;letter-spacing:-.5px;
+  background:linear-gradient(120deg,var(--accent),var(--accent2) 55%,var(--cyan));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{color:var(--muted);max-width:660px;margin:10px auto 0;font-size:15px;line-height:1.55}
+.badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.badge{
+  font-size:12.5px;font-weight:600;color:var(--muted);
+  background:var(--chip);border:1px solid var(--border-soft);
+  padding:6px 12px;border-radius:999px;
+}
+/* ============ PANNEAU LIEN + RÉGLAGES ============ */
+.panel{
+  background:var(--card);border:1px solid var(--border-soft);border-radius:18px;
+  padding:18px;box-shadow:var(--shadow);
+}
+.panel-label{display:block;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.url-row{display:flex;gap:8px;align-items:stretch}
+.url-wrap{
+  flex:1;display:flex;align-items:center;gap:8px;
+  background:var(--field);border:1px solid var(--border);border-radius:12px;padding:0 12px;
+  transition:border-color .15s,box-shadow .15s;min-width:0;
+}
+.url-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.url-wrap .link-ico{flex:none;font-size:15px;opacity:.8}
+#urlInput{flex:1;min-width:0;background:none;border:none;outline:none;padding:12px 0;font-size:15px}
+#urlInput::placeholder{color:var(--muted);opacity:.65}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 16px;border-radius:12px;font-weight:700;font-size:13.5px;
+  border:1px solid var(--border);background:var(--chip);
+  transition:background .15s,transform .15s,border-color .15s;white-space:nowrap;
+}
+.btn:hover{background:var(--chip-hover);transform:translateY(-1px)}
+.btn-accent{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none}
+.btn-accent:hover{filter:brightness(1.08)}
+.btn-square{width:44px;padding:10px 0;flex:none;font-size:15px}
+.hint{margin-top:10px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.hint.warn{color:var(--amber)}
+.settings-head{display:flex;align-items:center;gap:8px;margin:16px 0 10px;font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.field label{display:block;font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.field input,.field select{
+  width:100%;background:var(--field);border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.field small{display:block;margin-top:5px;font-size:11.5px;color:var(--muted);min-height:14px}
+.field small.err{color:var(--red);font-weight:600}
+.field small.ok{color:var(--green)}
+.chip-val{
+  background:var(--code);border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;font-size:13px;min-height:41px;display:flex;align-items:center;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+.chip-val.err{color:var(--red)}
+.adv{margin-top:14px;border-top:1px dashed var(--border-soft);padding-top:12px}
+.adv summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary:hover{color:var(--text)}
+.adv summary .chev{transition:transform .2s;font-size:11px}
+.adv[open] summary .chev{transform:rotate(90deg)}
+.adv[open] summary{margin-bottom:12px}
+/* ============ BARRE D'OUTILS / ONGLETS ============ */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:22px 0 14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px;background:var(--chip);border:1px solid var(--border-soft);border-radius:14px;flex:1;min-width:0;scrollbar-width:thin}
+.tab-btn{
+  display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;
+  font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;
+  transition:background .15s,color .15s;border:1px solid transparent;
+}
+.tab-btn:hover{color:var(--text);background:var(--chip-hover)}
+.tab-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 3px 12px var(--accent-soft)}
+.tab-btn .count{font-size:10.5px;font-weight:800;background:rgba(127,127,127,.18);padding:2px 7px;border-radius:999px}
+.tab-btn.active .count{background:rgba(255,255,255,.25)}
+.search-box{
+  display:flex;align-items:center;gap:8px;background:var(--field);
+  border:1px solid var(--border);border-radius:12px;padding:0 12px;min-width:210px;flex:0 1 260px;
+  transition:border-color .15s,box-shadow .15s;
+}
+.search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search-box span{opacity:.7;font-size:13px}
+#searchInput{flex:1;min-width:0;background:none;border:none;outline:none;padding:10px 0;font-size:13.5px}
+/* ============ BARRE OS + NOTES ============ */
+.os-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  background:var(--card);border:1px solid var(--border-soft);border-radius:14px;
+  padding:12px 14px;margin-bottom:14px;
+}
+.os-bar>span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+.os-switch{display:flex;gap:5px;background:var(--chip);border-radius:11px;padding:4px;border:1px solid var(--border-soft)}
+.os-btn{padding:7px 13px;border-radius:8px;font-size:13px;font-weight:700;color:var(--muted);transition:background .15s,color .15s;white-space:nowrap}
+.os-btn:hover{color:var(--text)}
+.os-btn.active{background:var(--card);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.os-note{flex-basis:100%;font-size:12.5px;color:var(--muted);line-height:1.5}
+.note{
+  background:var(--chip);border:1px solid var(--border-soft);border-left:3px solid var(--accent);
+  border-radius:10px;padding:11px 14px;font-size:12.5px;color:var(--muted);
+  line-height:1.55;margin-bottom:14px;
+}
+.search-info{font-size:13px;color:var(--muted);margin:0 2px 12px;font-weight:600}
+/* ============ CARTES DE COMMANDES ============ */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.card{
+  display:flex;flex-direction:column;gap:12px;
+  background:var(--card);border:1px solid var(--border-soft);border-radius:16px;
+  padding:16px;box-shadow:var(--shadow);
+  transition:transform .18s,border-color .18s;
+  animation:rise .3s ease backwards;
+}
+.card:hover{transform:translateY(-2px);border-color:var(--border)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.card-top{display:flex;gap:11px;align-items:flex-start}
+.card-ico{
+  flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;background:var(--chip);border:1px solid var(--border-soft);
+}
+.card-tt{min-width:0;flex:1}
+.card-tt h3{font-size:14.5px;font-weight:800;line-height:1.3}
+.card-tt p{font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px}
+.ff{
+  flex:none;font-size:10.5px;font-weight:800;letter-spacing:.3px;color:var(--amber);
+  background:var(--chip);border:1px solid var(--border-soft);
+  padding:4px 8px;border-radius:999px;white-space:nowrap;
+}
+.cmd{
+  flex:1;background:var(--code);border:1px solid var(--border-soft);border-radius:11px;
+  padding:12px 14px;overflow:hidden;
+}
+.cmd pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:12.5px;line-height:1.6;
+}
+.tk-cmd{color:var(--accent);font-weight:700}
+.tk-flag{color:var(--cyan)}
+.tk-str{color:var(--green)}
+.tk-op{color:var(--purple);font-weight:700}
+.copy-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:10px;border-radius:11px;font-weight:800;font-size:13px;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  transition:filter .15s,transform .15s,background .2s;
+}
+.copy-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.copy-btn svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.copy-btn.ok{background:linear-gradient(135deg,#12b76a,#0e9f6e)}
+/* ============ PIED DE PAGE / TOAST ============ */
+footer{
+  max-width:1180px;margin:26px auto 0;padding:20px 18px 30px;
+  border-top:1px solid var(--border-soft);
+  display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;
+  color:var(--muted);font-size:12.5px;line-height:1.6;
+}
+footer .foot-site{font-weight:700}
+kbd{
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;
+  background:var(--chip);border:1px solid var(--border);border-bottom-width:2px;
+  border-radius:5px;padding:1px 6px;
+}
+#toast{
+  position:fixed;left:50%;bottom:26px;z-index:100;
+  transform:translateX(-50%) translateY(16px);opacity:0;pointer-events:none;
+  background:var(--card);color:var(--text);border:1px solid var(--border);
+  padding:11px 18px;border-radius:13px;font-size:13.5px;font-weight:700;
+  box-shadow:0 12px 34px rgba(0,0,0,.35);
+  transition:opacity .22s,transform .22s;max-width:90vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{border-color:var(--red);color:var(--red)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* ============ RESPONSIVE ============ */
+@media (max-width:760px){
+  .topbar{grid-template-columns:1fr auto;padding:9px 12px}
+  .site-pill{grid-column:1/-1;grid-row:1;justify-self:center;margin-bottom:7px}
+  .brand{grid-row:2}
+  .controls{grid-row:2}
+  .brand span{display:none}
+  .url-row{flex-wrap:wrap}
+  .url-wrap{flex-basis:100%}
+  .url-row .btn{flex:1}
+  .url-row .btn-square{flex:0 0 44px}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .search-box{flex:1}
+  main{padding:18px 12px 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= BARRE SUPÉRIEURE ================= -->
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <defs><linearGradient id="lg-brand" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ff3d5e"/><stop offset="1" stop-color="#ff8a3d"/>
+      </linearGradient></defs>
+      <rect x="1" y="1" width="22" height="22" rx="6" fill="url(#lg-brand)"/>
+      <path d="M12 6v8m0 0l-3.5-3.5M12 14l3.5-3.5M6 17.5h12" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>
+    <span>yt-dlp&nbsp;<b>Studio</b></span>
+  </div>
+
+  <a class="site-pill" href="https://stopbordo.odoo.com" target="_blank" rel="noopener">🌐 stopbordo.odoo.com</a>
+
+  <div class="controls">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button id="langFr" class="lang-btn" type="button" aria-label="Français">
+        <svg viewBox="0 0 60 40" width="21" height="14" aria-hidden="true">
+          <rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#FFFFFF"/><rect x="40" width="20" height="40" fill="#EF4135"/>
+        </svg>FR
+      </button>
+      <button id="langEn" class="lang-btn" type="button" aria-label="English">
+        <svg viewBox="0 0 60 30" width="24" height="12" aria-hidden="true">
+          <clipPath id="uj-s"><path d="M0,0 v30 h60 v-30 z"/></clipPath>
+          <clipPath id="uj-t"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath>
+          <g clip-path="url(#uj-s)">
+            <path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
+            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
+            <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#uj-t)" stroke="#C8102E" stroke-width="4"/>
+            <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
+            <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/>
+          </g>
+        </svg>EN
+      </button>
+    </div>
+    <button id="themeBtn" class="theme-btn" type="button" data-i18n-aria="themeToggle">
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M19.4 4.6l-1.8 1.8M6.4 17.6l-1.8 1.8"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- ================= HÉRO ================= -->
+  <section class="hero">
+    <h1 data-i18n="heroTitle"></h1>
+    <p data-i18n="heroDesc"></p>
+    <div class="badges">
+      <span class="badge">🔒 <span data-i18n="badgeLocal"></span></span>
+      <span class="badge">📴 <span data-i18n="badgeOffline"></span></span>
+      <span class="badge">🕵️ <span data-i18n="badgePrivate"></span></span>
+      <span class="badge">🧰 <span id="cmdCount"></span></span>
+    </div>
+  </section>
+
+  <!-- ================= LIEN + RÉGLAGES ================= -->
+  <section class="panel">
+    <label class="panel-label" for="urlInput" data-i18n="urlLabel"></label>
+    <div class="url-row">
+      <div class="url-wrap">
+        <span class="link-ico" aria-hidden="true">🔗</span>
+        <input id="urlInput" type="text" spellcheck="false" autocomplete="off" data-i18n-ph="urlPh">
+      </div>
+      <button id="pasteBtn" class="btn" type="button">📋 <span data-i18n="paste"></span></button>
+      <button id="clearBtn" class="btn btn-square" type="button" data-i18n-aria="clear">✕</button>
+    </div>
+    <p id="urlHint" class="hint"></p>
+
+    <div class="settings-head">🎛️ <span data-i18n="settingsTitle"></span></div>
+    <div class="settings-grid">
+      <div class="field">
+        <label for="qualitySel" data-i18n="quality"></label>
+        <select id="qualitySel">
+          <option value="best" data-i18n="qBest"></option>
+          <option value="4320">4320p (8K)</option>
+          <option value="2160">2160p (4K)</option>
+          <option value="1440">1440p (2K)</option>
+          <option value="1080" selected>1080p (Full HD)</option>
+          <option value="720">720p (HD)</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+        </select>
+        <small></small>
+      </div>
+      <div class="field">
+        <label for="startInput" data-i18n="start"></label>
+        <input id="startInput" type="text" spellcheck="false" autocomplete="off" data-i18n-ph="timePh">
+        <small id="startPrev"></small>
+      </div>
+      <div class="field">
+        <label for="endInput" data-i18n="end"></label>
+        <input id="endInput" type="text" spellcheck="false" autocomplete="off" data-i18n-ph="timePh">
+        <small id="endPrev"></small>
+      </div>
+      <div class="field">
+        <label data-i18n="duration"></label>
+        <div id="durChip" class="chip-val">—</div>
+        <small></small>
+      </div>
+    </div>
+
+    <details class="adv" id="advBox">
+      <summary><span class="chev">▶</span> ⚙️ <span data-i18n="advanced"></span></summary>
+      <div class="settings-grid">
+        <div class="field">
+          <label for="audioQSel" data-i18n="audioQ"></label>
+          <select id="audioQSel">
+            <option value="0" selected data-i18n="aqBest"></option>
+            <option value="320K">320 kbps</option>
+            <option value="256K">256 kbps</option>
+            <option value="192K">192 kbps</option>
+            <option value="128K">128 kbps</option>
+          </select>
+          <small></small>
+        </div>
+        <div class="field">
+          <label for="subLangsInput" data-i18n="subLangs"></label>
+          <input id="subLangsInput" type="text" value="fr,en" spellcheck="false" autocomplete="off">
+          <small></small>
+        </div>
+        <div class="field">
+          <label for="plItemsInput" data-i18n="plItems"></label>
+          <input id="plItemsInput" type="text" value="1-5,8" spellcheck="false" autocomplete="off">
+          <small></small>
+        </div>
+        <div class="field">
+          <label for="browserSel" data-i18n="cookiesBrowser"></label>
+          <select id="browserSel">
+            <option value="chrome" selected>Chrome</option>
+            <option value="firefox">Firefox</option>
+            <option value="edge">Edge</option>
+            <option value="brave">Brave</option>
+            <option value="opera">Opera</option>
+            <option value="vivaldi">Vivaldi</option>
+          </select>
+          <small></small>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= ONGLETS + RECHERCHE ================= -->
+  <section class="toolbar">
+    <nav id="tabs" class="tabs" aria-label="Sections"></nav>
+    <div class="search-box">
+      <span aria-hidden="true">🔎</span>
+      <input id="searchInput" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="searchPh">
+    </div>
+    <button id="copyAllBtn" class="btn" type="button">⧉ <span data-i18n="copyAll"></span></button>
+  </section>
+
+  <!-- ================= SÉLECTEUR OS (installation) ================= -->
+  <div id="osBar" class="os-bar hidden">
+    <span data-i18n="osLabel"></span>
+    <div class="os-switch" role="group">
+      <button class="os-btn" type="button" data-os="windows">🖥️ Windows</button>
+      <button class="os-btn" type="button" data-os="mac">🍎 macOS</button>
+      <button class="os-btn" type="button" data-os="linux">🐧 Linux</button>
+    </div>
+    <p id="osNote" class="os-note"></p>
+  </div>
+
+  <p id="clipNote" class="note hidden"></p>
+  <p id="searchInfo" class="search-info hidden"></p>
+
+  <!-- ================= CARTES ================= -->
+  <section id="cards" class="cards"></section>
+  <p id="noResults" class="note hidden" data-i18n="noResults"></p>
+</main>
+
+<footer>
+  <span data-i18n="footerLocal"></span>
+  <span><span data-i18n="footerShortcut"></span> <kbd>Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="foot-site">🌐 stopbordo.odoo.com — yt-dlp Studio</span>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center;padding:20px">JavaScript est requis / JavaScript is required.</p></noscript>
+
+<script>
+(function(){
+'use strict';
+
+/* ================================================================
+   yt-dlp Studio — 100 % local, zéro dépendance, fonctionne hors ligne
+   ================================================================ */
+
+/* ---------- Petit stockage sûr (marche même si localStorage est bloqué) ---------- */
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+/* ---------- Détection automatique de l'OS (au premier lancement) ---------- */
+function detectOS(){
+  const ua = navigator.userAgent || '';
+  if(/Mac|iPhone|iPad/i.test(ua)) return 'mac';
+  if(/Linux|X11|Android/i.test(ua) && !/Windows/i.test(ua)) return 'linux';
+  return 'windows';
+}
+
+/* ---------- État global ---------- */
+const state = {
+  lang: store.get('ytdlp-lang') === 'en' ? 'en' : 'fr',
+  theme: store.get('ytdlp-theme') === 'light' ? 'light' : 'dark',
+  os: ['windows','mac','linux'].indexOf(store.get('ytdlp-os')) !== -1 ? store.get('ytdlp-os') : detectOS(),
+  tab: 'audio',
+  search: '',
+  url: '',
+  quality: '1080',
+  audioQ: '0',
+  start: '',
+  end: '',
+  subLangs: 'fr,en',
+  plItems: '1-5,8',
+  browser: 'chrome'
+};
+
+/* ---------- Traductions FR / EN ---------- */
+const I18N = {
+fr:{
+  heroTitle:'Générateur de commandes yt-dlp',
+  heroDesc:'Colle ton lien, ajuste les réglages, copie la commande. Tout est calculé dans ton navigateur : aucune donnée ne sort, même sans connexion.',
+  badgeLocal:'100 % local', badgeOffline:'Hors ligne', badgePrivate:'Zéro pistage', commands:'commandes',
+  urlLabel:'Lien de la vidéo ou de la playlist',
+  urlPh:'https://www.youtube.com/watch?v=…',
+  paste:'Coller', pasteFail:'Lecture du presse-papiers refusée — colle avec Ctrl+V.',
+  clear:'Effacer le lien',
+  noUrlHint:'💡 Colle un lien ci-dessus : il remplacera automatiquement URL_ICI dans toutes les commandes. Sans lien, elles restent copiables avec un emplacement à remplacer.',
+  urlWarn:'⚠️ Ce texte ne ressemble pas à une URL complète (http:// ou https://). Vérifie ton lien.',
+  settingsTitle:'Réglages',
+  quality:'Qualité vidéo max', qBest:'Meilleure possible',
+  start:'Début (extrait)', end:'Fin (extrait)',
+  timePh:'ex. 90 · 1:30 · 1:02:03',
+  duration:'Durée de l’extrait', toEnd:'→ fin de la vidéo', fromZero:'depuis le début',
+  invalidTime:'Format invalide (essaie 90, 1:30 ou 1:02:03)',
+  endBeforeStart:'La fin doit être après le début',
+  advanced:'Réglages avancés (audio, sous-titres, playlist, cookies)',
+  audioQ:'Qualité MP3', aqBest:'Meilleure (VBR)',
+  subLangs:'Langues des sous-titres', plItems:'Éléments de playlist', cookiesBrowser:'Navigateur (cookies)',
+  tabAudio:'Audio', tabVideo:'Vidéo', tabClip:'Extrait', tabBonus:'Bonus', tabInstall:'Installation & MAJ',
+  searchPh:'Rechercher une commande…',
+  copy:'Copier', copied:'Copié !', copyAll:'Tout copier',
+  toastCopied:'Commande copiée ✓', toastFail:'Copie impossible — sélectionne le texte manuellement.',
+  toastAll:'Commandes copiées : {n} ✓',
+  resultsFor:'résultat(s) pour', noResults:'Aucune commande ne correspond à ta recherche.',
+  ffmpegBadge:'ffmpeg requis',
+  osLabel:'Système',
+  osNoteWin:'💻 winget est intégré à Windows 10/11. Après l’installation, ouvre un nouveau terminal pour que les commandes soient reconnues.',
+  osNoteMac:'🍎 Nécessite Homebrew — installe-le d’abord avec la commande dédiée ci-dessous si besoin.',
+  osNoteLinux:'🐧 Commandes pour Debian/Ubuntu. Fedora : sudo dnf install yt-dlp ffmpeg. Si pip refuse, ajoute --break-system-packages ou utilise pipx.',
+  clipNote:'ℹ️ Renseigne Début / Fin dans les réglages (secondes, mm:ss ou hh:mm:ss). Si les champs sont vides, l’exemple 1:30 → 2:00 est utilisé. ffmpeg est requis ; la version « rapide » coupe aux images-clés sans ré-encoder.',
+  footerLocal:'🔒 100 % local — aucune requête réseau, aucune donnée collectée. Ouvre ce fichier même sans connexion.',
+  footerShortcut:'Recherche rapide :',
+  themeToggle:'Changer de thème (sombre / clair)',
+  urlToken:'URL_ICI'
+},
+en:{
+  heroTitle:'yt-dlp command generator',
+  heroDesc:'Paste your link, tweak the settings, copy the command. Everything is computed in your browser: nothing ever leaves it, even offline.',
+  badgeLocal:'100% local', badgeOffline:'Offline', badgePrivate:'Zero tracking', commands:'commands',
+  urlLabel:'Video or playlist URL',
+  urlPh:'https://www.youtube.com/watch?v=…',
+  paste:'Paste', pasteFail:'Clipboard read denied — paste with Ctrl+V.',
+  clear:'Clear link',
+  noUrlHint:'💡 Paste a link above: it will automatically replace URL_HERE in every command. Without a link, commands stay copyable with a placeholder to swap out.',
+  urlWarn:'⚠️ This does not look like a full URL (http:// or https://). Check your link.',
+  settingsTitle:'Settings',
+  quality:'Max video quality', qBest:'Best available',
+  start:'Start (clip)', end:'End (clip)',
+  timePh:'e.g. 90 · 1:30 · 1:02:03',
+  duration:'Clip duration', toEnd:'→ end of video', fromZero:'from the start',
+  invalidTime:'Invalid format (try 90, 1:30 or 1:02:03)',
+  endBeforeStart:'End must be after start',
+  advanced:'Advanced settings (audio, subtitles, playlist, cookies)',
+  audioQ:'MP3 quality', aqBest:'Best (VBR)',
+  subLangs:'Subtitle languages', plItems:'Playlist items', cookiesBrowser:'Browser (cookies)',
+  tabAudio:'Audio', tabVideo:'Video', tabClip:'Clip', tabBonus:'Bonus', tabInstall:'Install & Update',
+  searchPh:'Search a command…',
+  copy:'Copy', copied:'Copied!', copyAll:'Copy all',
+  toastCopied:'Command copied ✓', toastFail:'Copy failed — select the text manually.',
+  toastAll:'Commands copied: {n} ✓',
+  resultsFor:'result(s) for', noResults:'No command matches your search.',
+  ffmpegBadge:'ffmpeg required',
+  osLabel:'System',
+  osNoteWin:'💻 winget ships with Windows 10/11. After installing, open a new terminal so the commands are recognised.',
+  osNoteMac:'🍎 Requires Homebrew — install it first with the dedicated command below if needed.',
+  osNoteLinux:'🐧 Commands for Debian/Ubuntu. Fedora: sudo dnf install yt-dlp ffmpeg. If pip refuses, add --break-system-packages or use pipx.',
+  clipNote:'ℹ️ Fill Start / End in the settings (seconds, mm:ss or hh:mm:ss). If empty, the example 1:30 → 2:00 is used. ffmpeg is required; the “fast” version cuts at keyframes without re-encoding.',
+  footerLocal:'🔒 100% local — no network requests, no data collected. Open this file even without a connection.',
+  footerShortcut:'Quick search:',
+  themeToggle:'Toggle theme (dark / light)',
+  urlToken:'URL_HERE'
+}};
+const t = k => (I18N[state.lang] && I18N[state.lang][k]) || I18N.fr[k] || k;
+
+/* ---------- Helpers de construction des commandes ---------- */
+const U = s => '"' + (s.url || t('urlToken')) + '"';
+const hf = s => s.quality === 'best' ? '' : '[height<=' + s.quality + ']';
+const langs = s => (s.subLangs.trim() || 'fr,en');
+const items = s => (s.plItems.trim() || '1-5,8');
+
+/* Analyse un temps : "90", "1:30", "1:02:03" (décimales acceptées) */
+function timeInfo(raw){
+  const v = String(raw).trim();
+  if(!v) return {st:'empty'};
+  if(/^\d+(\.\d+)?$/.test(v)) return {st:'ok', sec:parseFloat(v)};
+  const parts = v.split(':');
+  if(parts.length === 2 || parts.length === 3){
+    if(parts.every(p => /^\d+(\.\d+)?$/.test(p))){
+      const n = parts.map(parseFloat);
+      const sec = parts.length === 3 ? n[0]*3600 + n[1]*60 + n[2] : n[0]*60 + n[1];
+      return {st:'ok', sec:sec};
+    }
+  }
+  return {st:'bad'};
+}
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function normTime(sec){
+  sec = Math.floor(sec);
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+}
+function fmtDur(sec){
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  const fr = state.lang === 'fr', parts = [];
+  if(h) parts.push(h + (fr ? ' h' : 'h'));
+  if(m) parts.push(m + (fr ? ' min' : 'm'));
+  if(s || !parts.length) parts.push(s + (fr ? ' s' : 's'));
+  return parts.join(' ');
+}
+/* Plage --download-sections selon début / fin saisis */
+function rangeVal(){
+  const a = timeInfo(state.start), b = timeInfo(state.end);
+  const A = a.st === 'ok' ? state.start.trim() : null;
+  const B = b.st === 'ok' ? state.end.trim() : null;
+  if(A && B) return b.sec > a.sec ? '*' + A + '-' + B : '*00:01:30-00:02:00';
+  if(A) return '*' + A + '-inf';
+  if(B) return '*0-' + B;
+  return '*00:01:30-00:02:00';
+}
+
+/* ---------- Catalogue des commandes ---------- */
+/* ff = nécessite ffmpeg · os = carte spécifique à un système · kw = mots-clés de recherche */
+const CARDS = [
+/* ===== AUDIO ===== */
+{id:'mp3', tab:'audio', icon:'🎵', ff:true, kw:'mp3 audio son musique sound music extract extraire convertir convert',
+ t:{fr:['MP3 — audio seul','Extrait l’audio et le convertit en MP3 avec la qualité choisie dans les réglages.'],
+    en:['MP3 — audio only','Extracts the audio and converts it to MP3 with the quality picked in settings.']},
+ cmd:s => 'yt-dlp -x --audio-format mp3 --audio-quality ' + s.audioQ + ' -o "%(title)s.%(ext)s" ' + U(s)},
+{id:'mp3meta', tab:'audio', icon:'🖼️', ff:true, kw:'mp3 pochette cover thumbnail metadata tags artiste artist',
+ t:{fr:['MP3 + pochette & métadonnées','Ajoute la miniature comme pochette et les tags (titre, artiste, année…).'],
+    en:['MP3 + cover & metadata','Embeds the thumbnail as cover art plus tags (title, artist, year…).']},
+ cmd:s => 'yt-dlp -x --audio-format mp3 --audio-quality ' + s.audioQ + ' --embed-thumbnail --embed-metadata -o "%(title)s.%(ext)s" ' + U(s)},
+{id:'m4a', tab:'audio', icon:'💿', ff:false, kw:'m4a aac original sans conversion native',
+ t:{fr:['Audio original M4A (sans conversion)','Télécharge le meilleur flux AAC/M4A tel quel — rapide, sans perte supplémentaire.'],
+    en:['Original M4A audio (no conversion)','Downloads the best AAC/M4A audio stream as-is — fast, no extra quality loss.']},
+ cmd:s => 'yt-dlp -f "ba[ext=m4a]/ba" ' + U(s)},
+{id:'flac', tab:'audio', icon:'🎼', ff:true, kw:'flac lossless sans perte',
+ t:{fr:['FLAC (conteneur sans perte)','Convertit en FLAC. Note : la source est déjà compressée, la qualité ne sera pas améliorée.'],
+    en:['FLAC (lossless container)','Converts to FLAC. Note: the source is already lossy — quality won’t improve.']},
+ cmd:s => 'yt-dlp -x --audio-format flac -o "%(title)s.%(ext)s" ' + U(s)},
+{id:'opus', tab:'audio', icon:'⚡', ff:false, kw:'opus webm original natif native best audio',
+ t:{fr:['Opus original (WebM)','Récupère le flux Opus natif de YouTube sans aucune reconversion — la vraie meilleure qualité audio.'],
+    en:['Original Opus (WebM)','Grabs YouTube’s native Opus stream with zero reconversion — the true best audio quality.']},
+ cmd:s => 'yt-dlp -f "ba[ext=webm]/ba" ' + U(s)},
+
+/* ===== VIDÉO ===== */
+{id:'mp4', tab:'video', icon:'🎬', ff:true, kw:'mp4 video fusion merge 1080 4k quality qualite',
+ t:{fr:['MP4 — qualité max choisie','Meilleure vidéo (≤ hauteur des réglages) + meilleur audio, fusionnées en MP4.'],
+    en:['MP4 — selected max quality','Best video (≤ height from settings) + best audio, merged into MP4.']},
+ cmd:s => 'yt-dlp -f "bv*' + hf(s) + '[ext=mp4]+ba[ext=m4a]/b' + hf(s) + '[ext=mp4]/b" --merge-output-format mp4 ' + U(s)},
+{id:'best', tab:'video', icon:'🏆', ff:true, kw:'best meilleure maximale 8k 4k hdr mkv',
+ t:{fr:['Qualité absolue (MKV)','Le maximum disponible, tous formats confondus — 4K/8K/HDR si la vidéo le propose.'],
+    en:['Absolute best quality (MKV)','The maximum available across all formats — 4K/8K/HDR when offered.']},
+ cmd:s => 'yt-dlp -f "bv*+ba/b" --merge-output-format mkv ' + U(s)},
+{id:'nosound', tab:'video', icon:'🔇', ff:false, kw:'sans son without sound mute video seule only montage',
+ t:{fr:['Vidéo sans son (MP4)','Uniquement la piste vidéo, sans audio — parfait pour le montage.'],
+    en:['Video without sound (MP4)','Video track only, no audio — perfect for editing.']},
+ cmd:s => 'yt-dlp -f "bv*' + hf(s) + '[ext=mp4]/bv*' + hf(s) + '" ' + U(s)},
+{id:'mp4720', tab:'video', icon:'📱', ff:true, kw:'720p leger light mobile partage share petit small',
+ t:{fr:['MP4 720p — léger','Bon compromis qualité / poids pour le mobile ou le partage.'],
+    en:['MP4 720p — lightweight','Great quality/size trade-off for mobile or sharing.']},
+ cmd:s => 'yt-dlp -f "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b" --merge-output-format mp4 ' + U(s)},
+{id:'subs', tab:'video', icon:'💬', ff:true, kw:'sous-titres subtitles sub captions embed integres fr en',
+ t:{fr:['MP4 + sous-titres intégrés','Ajoute les sous-titres (langues des réglages) dans le fichier, activables dans le lecteur.'],
+    en:['MP4 + embedded subtitles','Adds subtitles (languages from settings) inside the file, switchable in the player.']},
+ cmd:s => 'yt-dlp -f "bv*' + hf(s) + '+ba/b' + hf(s) + '" --write-subs --write-auto-subs --sub-langs "' + langs(s) + '" --embed-subs --merge-output-format mp4 ' + U(s)},
+
+/* ===== EXTRAIT (TEMPS) ===== */
+{id:'clipmp4', tab:'clip', icon:'✂️', ff:true, kw:'extrait clip cut section temps time minute seconde download-sections',
+ t:{fr:['Extrait vidéo (MP4)','Coupe précise entre début et fin — ré-encode autour de la coupe pour une précision à l’image près.'],
+    en:['Video clip (MP4)','Frame-accurate cut between start and end — re-encodes around the cut.']},
+ cmd:s => 'yt-dlp --download-sections "' + rangeVal() + '" --force-keyframes-at-cuts -f "bv*+ba/b" --merge-output-format mp4 ' + U(s)},
+{id:'clipmp3', tab:'clip', icon:'🎧', ff:true, kw:'extrait clip audio mp3 son sound cut section temps time',
+ t:{fr:['Extrait audio (MP3)','Uniquement le son de la portion choisie, converti en MP3.'],
+    en:['Audio clip (MP3)','Only the sound of the selected portion, converted to MP3.']},
+ cmd:s => 'yt-dlp --download-sections "' + rangeVal() + '" --force-keyframes-at-cuts -x --audio-format mp3 --audio-quality ' + s.audioQ + ' ' + U(s)},
+{id:'clipnosound', tab:'clip', icon:'🎥', ff:true, kw:'extrait clip sans son without sound mute video seule',
+ t:{fr:['Extrait vidéo sans son','La portion choisie, piste vidéo seule.'],
+    en:['Video clip without sound','The selected portion, video track only.']},
+ cmd:s => 'yt-dlp --download-sections "' + rangeVal() + '" --force-keyframes-at-cuts -f "bv*' + hf(s) + '/bv*" ' + U(s)},
+{id:'clipfast', tab:'clip', icon:'⚡', ff:true, kw:'rapide fast keyframe sans reencodage no reencode',
+ t:{fr:['Extrait rapide (sans ré-encodage)','Coupe aux images-clés les plus proches : très rapide, mais quelques secondes d’écart possibles.'],
+    en:['Fast clip (no re-encoding)','Cuts at nearest keyframes: very fast, but may be a few seconds off.']},
+ cmd:s => 'yt-dlp --download-sections "' + rangeVal() + '" -f "bv*+ba/b" --merge-output-format mp4 ' + U(s)},
+
+/* ===== BONUS ===== */
+{id:'formats', tab:'bonus', icon:'📋', ff:false, kw:'formats liste list resolutions codecs -F choisir',
+ t:{fr:['Lister les formats disponibles','Affiche toutes les résolutions / codecs (yt-dlp -F) pour choisir manuellement ensuite.'],
+    en:['List available formats','Shows every resolution / codec (yt-dlp -F) so you can pick manually afterwards.']},
+ cmd:s => 'yt-dlp -F ' + U(s)},
+{id:'thumb', tab:'bonus', icon:'🖼️', ff:true, kw:'miniature thumbnail image jpg cover',
+ t:{fr:['Miniature seule (JPG)','Télécharge uniquement la miniature et la convertit en JPG.'],
+    en:['Thumbnail only (JPG)','Downloads just the thumbnail and converts it to JPG.']},
+ cmd:s => 'yt-dlp --skip-download --write-thumbnail --convert-thumbnails jpg ' + U(s)},
+{id:'subsonly', tab:'bonus', icon:'📝', ff:true, kw:'sous-titres subtitles srt seuls only texte',
+ t:{fr:['Sous-titres seuls (.srt)','Récupère les sous-titres (officiels ou auto) au format SRT, sans la vidéo.'],
+    en:['Subtitles only (.srt)','Fetches subtitles (official or auto) as SRT, without the video.']},
+ cmd:s => 'yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "' + langs(s) + '" --convert-subs srt ' + U(s)},
+{id:'playlist', tab:'bonus', icon:'📚', ff:true, kw:'playlist complete full dossier folder numerote',
+ t:{fr:['Playlist complète','Télécharge toute la playlist, rangée dans un dossier numéroté.'],
+    en:['Full playlist','Downloads the whole playlist into a numbered folder.']},
+ cmd:s => 'yt-dlp --yes-playlist -o "%(playlist_title)s/%(playlist_index)02d - %(title)s.%(ext)s" ' + U(s)},
+{id:'plmp3', tab:'bonus', icon:'🎶', ff:true, kw:'playlist mp3 audio musique music album',
+ t:{fr:['Playlist → MP3','Toute la playlist convertie en MP3, numérotée et rangée.'],
+    en:['Playlist → MP3','The whole playlist converted to MP3, numbered and sorted.']},
+ cmd:s => 'yt-dlp --yes-playlist -x --audio-format mp3 --audio-quality ' + s.audioQ + ' -o "%(playlist_title)s/%(playlist_index)02d - %(title)s.%(ext)s" ' + U(s)},
+{id:'plitems', tab:'bonus', icon:'🎯', ff:true, kw:'playlist elements items selection numeros numbers',
+ t:{fr:['Playlist — éléments choisis','Uniquement les éléments indiqués dans les réglages (ex. 1-5,8).'],
+    en:['Playlist — selected items','Only the items set in settings (e.g. 1-5,8).']},
+ cmd:s => 'yt-dlp --playlist-items ' + items(s) + ' -f "bv*+ba/b" --merge-output-format mp4 ' + U(s)},
+{id:'rate', tab:'bonus', icon:'🐢', ff:true, kw:'vitesse speed limit rate lente slow connexion bandwidth',
+ t:{fr:['Limiter la vitesse (2 Mo/s)','Évite de saturer la connexion pendant le téléchargement.'],
+    en:['Limit speed (2 MB/s)','Keeps your connection usable while downloading.']},
+ cmd:s => 'yt-dlp --limit-rate 2M ' + U(s)},
+{id:'archive', tab:'bonus', icon:'🗂️', ff:true, kw:'archive doublons duplicates skip deja already chaine channel',
+ t:{fr:['Anti-doublons (archive)','Mémorise les vidéos déjà téléchargées dans un fichier — idéal pour les chaînes et playlists suivies.'],
+    en:['Skip duplicates (archive)','Records downloaded videos in a file — ideal for followed channels and playlists.']},
+ cmd:s => 'yt-dlp --download-archive telecharges.txt ' + U(s)},
+{id:'cookies', tab:'bonus', icon:'🍪', ff:true, kw:'cookies privee private age restriction compte account login navigateur browser',
+ t:{fr:['Vidéo privée / limite d’âge','Utilise les cookies du navigateur choisi dans les réglages pour les vidéos qui exigent un compte.'],
+    en:['Private / age-restricted video','Uses cookies from the browser picked in settings for videos that require an account.']},
+ cmd:s => 'yt-dlp --cookies-from-browser ' + s.browser + ' ' + U(s)},
+{id:'safe', tab:'bonus', icon:'🔤', ff:true, kw:'noms filenames restrict caracteres characters windows usb compat',
+ t:{fr:['Noms de fichiers compatibles','Remplace espaces et caractères spéciaux — évite les soucis sur Windows / clés USB.'],
+    en:['Safe filenames','Replaces spaces and special characters — avoids issues on Windows / USB drives.']},
+ cmd:s => 'yt-dlp --restrict-filenames -o "%(title)s.%(ext)s" ' + U(s)},
+
+/* ===== INSTALLATION & MAJ ===== */
+{id:'installBoth', tab:'install', icon:'🚀', ff:false, kw:'installer install download telecharger setup winget brew apt pip both les deux',
+ t:{fr:['Installer yt-dlp + FFmpeg','Les deux outils d’un coup — indispensable pour fusionner, convertir et couper.'],
+    en:['Install yt-dlp + FFmpeg','Both tools in one go — required for merging, converting and cutting.']},
+ cmd:s => ({
+   windows:'winget install --id yt-dlp.yt-dlp && winget install --id Gyan.FFmpeg',
+   mac:'brew install yt-dlp ffmpeg',
+   linux:'sudo apt update && sudo apt install -y ffmpeg && python3 -m pip install -U yt-dlp'
+ })[s.os]},
+{id:'installyt', tab:'install', icon:'⬇️', ff:false, kw:'installer install yt-dlp seul only winget brew pip',
+ t:{fr:['Installer yt-dlp seul','Le téléchargeur en ligne de commande, mis à jour très régulièrement.'],
+    en:['Install yt-dlp only','The command-line downloader, updated very frequently.']},
+ cmd:s => ({
+   windows:'winget install --id yt-dlp.yt-dlp',
+   mac:'brew install yt-dlp',
+   linux:'python3 -m pip install -U yt-dlp'
+ })[s.os]},
+{id:'installff', tab:'install', icon:'🧩', ff:false, kw:'installer install ffmpeg seul only winget brew apt',
+ t:{fr:['Installer FFmpeg seul','Le couteau suisse audio/vidéo utilisé par yt-dlp pour fusionner et convertir.'],
+    en:['Install FFmpeg only','The audio/video Swiss Army knife used by yt-dlp to merge and convert.']},
+ cmd:s => ({
+   windows:'winget install --id Gyan.FFmpeg',
+   mac:'brew install ffmpeg',
+   linux:'sudo apt update && sudo apt install -y ffmpeg'
+ })[s.os]},
+{id:'update', tab:'install', icon:'🔄', ff:false, kw:'mise a jour update upgrade maj yt-dlp ffmpeg ensemble both',
+ t:{fr:['Mettre à jour yt-dlp + FFmpeg','Met les deux outils à jour en une seule commande.'],
+    en:['Update yt-dlp + FFmpeg','Updates both tools with a single command.']},
+ cmd:s => ({
+   windows:'winget upgrade --id yt-dlp.yt-dlp && winget upgrade --id Gyan.FFmpeg',
+   mac:'brew update && brew upgrade yt-dlp ffmpeg',
+   linux:'python3 -m pip install -U yt-dlp && sudo apt update && sudo apt install --only-upgrade -y ffmpeg'
+ })[s.os]},
+{id:'selfupdate', tab:'install', icon:'⚡', ff:false, kw:'auto mise a jour self update -U binaire binary',
+ t:{fr:['Auto-mise à jour yt-dlp (-U)','Pour la version binaire (.exe / curl). Installé via pip ou brew ? Utilise plutôt la commande ci-dessus.'],
+    en:['yt-dlp self-update (-U)','For the binary version (.exe / curl). Installed via pip or brew? Use the update command above instead.']},
+ cmd:s => 'yt-dlp -U'},
+{id:'versions', tab:'install', icon:'✅', ff:false, kw:'version verifier check installed installe',
+ t:{fr:['Vérifier les versions','Contrôle que tout est installé et affiche les versions.'],
+    en:['Check versions','Confirms everything is installed and prints versions.']},
+ cmd:s => 'yt-dlp --version && ffmpeg -version'},
+{id:'winpip', tab:'install', icon:'🐍', ff:false, os:'windows', kw:'pip python alternative installer install',
+ t:{fr:['Alternative : yt-dlp via pip','Si tu as Python installé — nécessite aussi FFmpeg (commande ci-dessus).'],
+    en:['Alternative: yt-dlp via pip','If you have Python installed — also needs FFmpeg (command above).']},
+ cmd:s => 'python -m pip install -U yt-dlp'},
+{id:'macbrew', tab:'install', icon:'🍺', ff:false, os:'mac', kw:'homebrew brew installer install gestionnaire package',
+ t:{fr:['Installer Homebrew (si absent)','Le gestionnaire de paquets de macOS, requis pour les commandes brew.'],
+    en:['Install Homebrew (if missing)','The macOS package manager, required for brew commands.']},
+ cmd:s => '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'},
+{id:'lincurl', tab:'install', icon:'📦', ff:false, os:'linux', kw:'binaire binary universal curl github release',
+ t:{fr:['yt-dlp — binaire universel','Dernière version officielle, indépendante de Python. Se met ensuite à jour avec yt-dlp -U.'],
+    en:['yt-dlp — universal binary','Latest official release, independent from Python. Updates later with yt-dlp -U.']},
+ cmd:s => 'sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp && sudo chmod a+rx /usr/local/bin/yt-dlp'}
+];
+
+const TABS = [
+  {id:'audio', icon:'🎵', key:'tabAudio'},
+  {id:'video', icon:'🎬', key:'tabVideo'},
+  {id:'clip',  icon:'✂️', key:'tabClip'},
+  {id:'bonus', icon:'🧰', key:'tabBonus'},
+  {id:'install', icon:'⚙️', key:'tabInstall'}
+];
+
+/* ---------- Coloration syntaxique légère ---------- */
+function hl(cmd){
+  const parts = cmd.split(/("[^"]*")/g);
+  return parts.map((p,i) => {
+    if(i % 2 === 1) return '<span class="tk-str">' + esc(p) + '</span>';
+    let e = esc(p);
+    e = e.replace(/^(\s*)([a-zA-Z0-9_./-]+)/, (m,a,b) => a + '<span class="tk-cmd">' + b + '</span>');
+    e = e.replace(/(^|\s)(--?[a-zA-Z][\w-]*)/g, (m,a,b) => a + '<span class="tk-flag">' + b + '</span>');
+    e = e.replace(/&amp;&amp;/g, '<span class="tk-op">&amp;&amp;</span>');
+    return e;
+  }).join('');
+}
+
+/* ---------- Copie (API moderne + repli hors ligne pour file://) ---------- */
+async function copyText(txt){
+  try{ await navigator.clipboard.writeText(txt); return true; }
+  catch(e){
+    try{
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }catch(e2){ return false; }
+  }
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function showToast(msg, isErr){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.toggle('err', !!isErr);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ---------- Rendu ---------- */
+const cardsEl = $('#cards');
+let currentList = [], currentCmds = [];
+const COPY_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const CHECK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+
+function osCards(){ return CARDS.filter(c => !c.os || c.os === state.os); }
+
+function computeList(){
+  let list = osCards();
+  const q = norm(state.search.trim());
+  if(q){
+    list = list.filter(c => {
+      const tt = c.t[state.lang];
+      return norm(tt[0] + ' ' + tt[1] + ' ' + c.kw + ' ' + c.cmd(state)).indexOf(q) !== -1;
+    });
+  }else{
+    list = list.filter(c => c.tab === state.tab);
+  }
+  return list;
+}
+
+function renderTabs(){
+  const nav = $('#tabs');
+  nav.innerHTML = TABS.map(tb => {
+    const n = osCards().filter(c => c.tab === tb.id).length;
+    const act = state.tab === tb.id && !state.search.trim();
+    return '<button type="button" class="tab-btn' + (act ? ' active' : '') + '" data-tab="' + tb.id + '">' +
+      '<span aria-hidden="true">' + tb.icon + '</span>' + esc(t(tb.key)) +
+      '<span class="count">' + n + '</span></button>';
+  }).join('');
+  $('#cmdCount').textContent = osCards().length + ' ' + t('commands');
+}
+
+function renderCards(){
+  currentList = computeList();
+  currentCmds = currentList.map(c => c.cmd(state));
+  const q = state.search.trim();
+
+  cardsEl.innerHTML = currentList.map((c,i) => {
+    const tt = c.t[state.lang];
+    const delay = Math.min(i * 24, 260);
+    return '<article class="card" style="animation-delay:' + delay + 'ms">' +
+      '<div class="card-top">' +
+        '<span class="card-ico" aria-hidden="true">' + c.icon + '</span>' +
+        '<div class="card-tt"><h3>' + esc(tt[0]) + '</h3><p>' + esc(tt[1]) + '</p></div>' +
+        (c.ff ? '<span class="ff">🧩 ' + esc(t('ffmpegBadge')) + '</span>' : '') +
+      '</div>' +
+      '<div class="cmd"><pre><code data-i="' + i + '">' + hl(currentCmds[i]) + '</code></pre></div>' +
+      '<button type="button" class="copy-btn" data-idx="' + i + '">' + COPY_ICO + '<span>' + esc(t('copy')) + '</span></button>' +
+    '</article>';
+  }).join('');
+
+  $('#noResults').classList.toggle('hidden', !(q && currentList.length === 0));
+  const si = $('#searchInfo');
+  if(q && currentList.length){
+    si.textContent = currentList.length + ' ' + t('resultsFor') + ' « ' + q + ' »';
+    si.classList.remove('hidden');
+  }else si.classList.add('hidden');
+
+  const showOs = (state.tab === 'install' && !q) || (q && currentList.some(c => c.tab === 'install'));
+  $('#osBar').classList.toggle('hidden', !showOs);
+  $('#osNote').textContent = t(state.os === 'windows' ? 'osNoteWin' : state.os === 'mac' ? 'osNoteMac' : 'osNoteLinux');
+  document.querySelectorAll('.os-btn').forEach(b => b.classList.toggle('active', b.dataset.os === state.os));
+  $('#clipNote').textContent = t('clipNote');
+  $('#clipNote').classList.toggle('hidden', !(state.tab === 'clip' && !q));
+}
+
+/* Met à jour uniquement le code (frappe fluide, sans reconstruire les cartes) */
+function updateCodes(){
+  currentList.forEach((c,i) => {
+    const cmd = c.cmd(state);
+    currentCmds[i] = cmd;
+    const el = cardsEl.querySelector('code[data-i="' + i + '"]');
+    if(el) el.innerHTML = hl(cmd);
+  });
+}
+
+function updatePreviews(){
+  /* Indice sous le lien */
+  const hint = $('#urlHint');
+  if(!state.url){
+    hint.textContent = t('noUrlHint'); hint.className = 'hint';
+  }else if(!/^https?:\/\//i.test(state.url)){
+    hint.textContent = t('urlWarn'); hint.className = 'hint warn';
+  }else{
+    hint.textContent = ''; hint.className = 'hint hidden';
+  }
+  /* Aperçus début / fin */
+  [['#startInput','#startPrev',state.start],['#endInput','#endPrev',state.end]].forEach(cfg => {
+    const info = timeInfo(cfg[2]), el = $(cfg[1]);
+    if(info.st === 'ok'){ el.textContent = '= ' + normTime(info.sec); el.className = 'ok'; }
+    else if(info.st === 'bad'){ el.textContent = t('invalidTime'); el.className = 'err'; }
+    else{ el.textContent = ''; el.className = ''; }
+  });
+  /* Durée de l'extrait */
+  const a = timeInfo(state.start), b = timeInfo(state.end), chip = $('#durChip');
+  chip.classList.remove('err');
+  if(a.st === 'ok' && b.st === 'ok'){
+    if(b.sec > a.sec){ chip.textContent = fmtDur(b.sec - a.sec); }
+    else{ chip.textContent = t('endBeforeStart'); chip.classList.add('err'); }
+  }else if(a.st === 'ok'){ chip.textContent = normTime(a.sec) + ' ' + t('toEnd'); }
+  else if(b.st === 'ok'){ chip.textContent = t('fromZero') + ' → ' + normTime(b.sec); }
+  else{ chip.textContent = '—'; }
+}
+
+/* Applique tous les textes statiques (changement de langue) */
+function applyStatic(){
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+  $('#langFr').classList.toggle('active', state.lang === 'fr');
+  $('#langEn').classList.toggle('active', state.lang === 'en');
+  document.title = 'yt-dlp Studio — stopbordo.odoo.com';
+}
+
+function renderAll(){
+  applyStatic();
+  renderTabs();
+  renderCards();
+  updatePreviews();
+}
+
+/* ---------- Thème ---------- */
+function setTheme(th){
+  state.theme = th;
+  document.documentElement.setAttribute('data-theme', th);
+  store.set('ytdlp-theme', th);
+}
+
+/* ---------- Événements ---------- */
+$('#themeBtn').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+$('#langFr').addEventListener('click', () => { state.lang = 'fr'; store.set('ytdlp-lang','fr'); renderAll(); });
+$('#langEn').addEventListener('click', () => { state.lang = 'en'; store.set('ytdlp-lang','en'); renderAll(); });
+
+$('#urlInput').addEventListener('input', e => {
+  state.url = e.target.value.trim().replace(/^["']+|["']+$/g,'').replace(/["\r\n]/g,'');
+  updateCodes(); updatePreviews();
+});
+$('#pasteBtn').addEventListener('click', async () => {
+  try{
+    const txt = await navigator.clipboard.readText();
+    if(txt){
+      $('#urlInput').value = txt.trim();
+      state.url = txt.trim().replace(/^["']+|["']+$/g,'').replace(/["\r\n]/g,'');
+      updateCodes(); updatePreviews();
+    }
+  }catch(e){ showToast(t('pasteFail'), true); $('#urlInput').focus(); }
+});
+$('#clearBtn').addEventListener('click', () => {
+  $('#urlInput').value = ''; state.url = '';
+  updateCodes(); updatePreviews(); $('#urlInput').focus();
+});
+
+$('#qualitySel').addEventListener('change', e => { state.quality = e.target.value; updateCodes(); });
+$('#audioQSel').addEventListener('change', e => { state.audioQ = e.target.value; updateCodes(); });
+$('#startInput').addEventListener('input', e => { state.start = e.target.value; updateCodes(); updatePreviews(); });
+$('#endInput').addEventListener('input', e => { state.end = e.target.value; updateCodes(); updatePreviews(); });
+$('#subLangsInput').addEventListener('input', e => { state.subLangs = e.target.value; updateCodes(); });
+$('#plItemsInput').addEventListener('input', e => { state.plItems = e.target.value; updateCodes(); });
+$('#browserSel').addEventListener('change', e => { state.browser = e.target.value; updateCodes(); });
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab-btn'); if(!b) return;
+  state.tab = b.dataset.tab;
+  state.search = ''; $('#searchInput').value = '';
+  renderTabs(); renderCards();
+});
+$('#osBar').addEventListener('click', e => {
+  const b = e.target.closest('.os-btn'); if(!b) return;
+  state.os = b.dataset.os; store.set('ytdlp-os', state.os);
+  renderTabs(); renderCards();
+});
+$('#searchInput').addEventListener('input', e => {
+  state.search = e.target.value;
+  renderTabs(); renderCards();
+});
+
+/* Copie d'une commande (délégation) */
+cardsEl.addEventListener('click', async e => {
+  const b = e.target.closest('.copy-btn'); if(!b) return;
+  const cmd = currentCmds[+b.dataset.idx];
+  const ok = await copyText(cmd);
+  if(ok){
+    b.classList.add('ok');
+    b.innerHTML = CHECK_ICO + '<span>' + esc(t('copied')) + '</span>';
+    showToast(t('toastCopied'));
+    setTimeout(() => {
+      if(document.body.contains(b)){
+        b.classList.remove('ok');
+        b.innerHTML = COPY_ICO + '<span>' + esc(t('copy')) + '</span>';
+      }
+    }, 1600);
+  }else showToast(t('toastFail'), true);
+});
+
+/* Tout copier (section visible) */
+$('#copyAllBtn').addEventListener('click', async () => {
+  if(!currentList.length){ showToast(t('noResults'), true); return; }
+  const txt = currentList.map((c,i) => '# ' + c.t[state.lang][0] + '\n' + currentCmds[i]).join('\n\n');
+  const ok = await copyText(txt);
+  showToast(ok ? t('toastAll').replace('{n}', currentList.length) : t('toastFail'), !ok);
+});
+
+/* Raccourci Ctrl+K → recherche · Échap → effacer */
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){
+    e.preventDefault(); $('#searchInput').focus(); $('#searchInput').select();
+  }
+  if(e.key === 'Escape' && document.activeElement === $('#searchInput')){
+    $('#searchInput').value = ''; state.search = '';
+    renderTabs(); renderCards();
+  }
+});
+
+/* ---------- Initialisation ---------- */
+setTheme(state.theme);
+renderAll();
+})();
+</script>
+</body>
+</html>
